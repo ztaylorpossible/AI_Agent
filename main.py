@@ -1,6 +1,8 @@
 import os
+import argparse
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 def main():
     load_dotenv()
@@ -8,10 +10,26 @@ def main():
     if api_key == None:
         raise RuntimeError("Gemini API Key was not found")
 
+    parser = argparse.ArgumentParser(description="Chatbot")
+    parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+    args = parser.parse_args()
+
+    messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
+
     client = genai.Client(api_key=api_key)
     model = 'gemini-2.5-flash'
-    prompt = "Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum."
-    response = client.models.generate_content(model=model, contents=prompt)
+    response = client.models.generate_content(model=model, contents=messages)
+    metadata = response.usage_metadata
+
+    if args.verbose:
+        print(f"User prompt: {args.user_prompt}")
+        if metadata != None:
+            print(f"Prompt tokens: {metadata.prompt_token_count}")
+            print(f"Response tokens: {metadata.candidates_token_count}")
+        else:
+            raise RuntimeError("No response metadata, possible failed request")
+
     print(response.text)
 
 
