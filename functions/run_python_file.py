@@ -16,16 +16,16 @@ def run_python_file(working_directory, file_path, args=None):
         command = ["python", target_file]
         if args and len(args) > 0:
             command.extend(args)
-        process_result = subprocess.run(command, cwd=wd_path, stdout=True, stderr=True, text=True, timeout=30)
+        process_result = subprocess.run(command, cwd=wd_path, capture_output=True, text=True, timeout=30)
         result_string = ""
         if process_result.returncode != 0:
             result_string += f'Process exited with code {process_result.returncode}'
         if process_result.stdout == None and process_result.stderr == None:
             result_string += "No output produced"
         else:
-            if process_result.stdout != None:
+            if process_result.stdout:
                 result_string += f'STDOUT: {process_result.stdout}'
-            if process_result.stderr != None:
+            if process_result.stderr:
                 result_string += f'STDERR: {process_result.stderr}'
         return result_string
     except Exception as e:
