@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 def main():
     load_dotenv()
@@ -39,8 +39,20 @@ def main():
             raise RuntimeError("No response metadata, possible failed request")
 
     if response.function_calls:
+        function_responses = []
         for call in response.function_calls:
             print(f"Calling function: {call.name}({call.args})")
+            function_call_result = call_function(call, args.verbose)
+            if function_call_result.parts == None or len(function_call_result.parts) == 0:
+                raise Exception(f"Result of function {call.name} has empty 'parts' list")
+            function_response = function_call_result.parts[0].function_response
+            if function_response == None:
+                raise Exception(f"Empty function response in part for function {call.name}")
+            if function_response.response == None:
+                raise Exception(f"Empty response in function response in part for function {call.name}")
+            function_responses.append(function_call_result.parts[0])
+            if args.verbose:
+                print(f"-> {function_call_result.parts[0].function_response.response}")
     else:
         print(response.text)
 
